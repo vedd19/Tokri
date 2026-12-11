@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tokri: QR ordering for cafés
 
-## Getting Started
+Customers scan a QR on the table, order and pay from their phone, and get told when their food is ready.
+The café sees every order on a live board, and the owner sees sales and best sellers.
+You (the platform admin) see every café on one page.
 
-First, run the development server:
+| Who | Where | What they do |
+|---|---|---|
+| Customer | scans a QR → `/t/<code>` | menu, cart, pay (online / UPI app / at counter), live token screen |
+| Café owner & staff | `/login` → dashboard | live orders board, menu & sold-out switches, tables & QR codes, staff, settings, analytics |
+| You (admin) | `/admin` | all cafés, orders and sales per café, pause/re-activate, plan |
+
+## Run it on your laptop
+
+You need Node.js 20 or newer. In a terminal, inside this folder:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install          # once: downloads the building blocks
+npm run setup        # once: creates settings (.env.local), the local database and demo cafés
+npm run build        # after any code change
+npm start            # starts the site at http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Stop it with `Ctrl + C`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Demo logins (local demo data only)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email | Password |
+|---|---|---|
+| Platform admin (you) | admin@tokri.local | admin12345 |
+| Café owner, Brew & Bite | owner@brewbite.local | demo12345 |
+| Kitchen staff, Brew & Bite | kitchen@brewbite.local | demo12345 |
+| Owners of the other 2 demo cafés | owner@chaiwala.local, owner@dosaden.local | demo12345 |
 
-## Learn More
+Customer menu without a QR: http://localhost:3000/t/demo0002 (Table 1 at Brew & Bite).
 
-To learn more about Next.js, take a look at the following resources:
+### Fresh demo data before a pitch
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The demo "live orders" are created at the moment you run setup, so a day later they all look 20 hours late.
+**Right before a meeting**, stop the site (`Ctrl + C`) and run:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run setup -- --reset
+npm start
+```
 
-## Deploy on Vercel
+It wipes only the local demo database and builds fresh data (about a minute).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Showing it on a phone (the real "scan a QR" moment)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Connect your phone and laptop to the **same Wi-Fi**, or turn on your phone's hotspot and connect the laptop to it.
+2. Find the laptop's address: in a terminal, run `ipconfig` and look for **IPv4 Address**, e.g. `192.168.1.23` (on a phone hotspot it often looks like `172.20.10.x`).
+3. Start the site (`npm start`). The first time, Windows may ask whether Node.js can use the network: allow **Private networks**.
+4. On the laptop, open the dashboard at `http://<that address>:3000` (not `localhost`) → **Tables & QR**.
+   The QR codes now point at your laptop, and the phone's camera can open them.
+5. Scan a table QR with the phone, order, and watch it appear on the laptop's **Live orders** board.
+   Mark it **Ready**, and the phone's token screen turns green, rings and vibrates (after the customer taps "Turn on alerts").
+
+Notes for the demo:
+- Online payment is a **test page** ("Test mode · no real money"). No real money moves.
+- Notifications while the page is *closed* (web push) need a real `https://` address, so on a laptop demo the
+  ready alert works while the order page is open. Once the site is online with https, push works too.
+- `INSECURE_COOKIES=1` in `.env.local` lets staff stay signed in over plain `http://` Wi-Fi. Remove it for the real site.
+
+## Checks
+
+```bash
+npm test           # ordering rules: prices, tokens, payment rules, café isolation, analytics
+npm run lint
+npm run typecheck
+```
+
+## Going live (needs your decision: these cost money or create accounts)
+
+1. **Database**: create a hosted Postgres (e.g. Neon or Supabase, both have free tiers), put its address in
+   `DATABASE_URL`, then run `npm run db:migrate`.
+2. **Hosting**: a small server with a disk (Railway, Render, or a ₹500–1,000/month VPS) runs this as is.
+   Vercel also works once photos move to object storage (see `docs/ARCHITECTURE.md`).
+3. **Domain** with https, then set `APP_URL=https://...` so printed QR codes use it.
+4. **Payments**: at the start, use **UPI to the café's own UPI ID** plus **pay at counter**. Money goes straight to the
+   café and you never touch it. Card/gateway payments need Razorpay with a per-café setup (see the architecture doc) before they go live.
+
+More: `docs/ARCHITECTURE.md` (how it's built and how it scales) and `docs/GO_TO_MARKET.md` (pricing, pitch, roadmap).
