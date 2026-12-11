@@ -56,6 +56,10 @@ It wipes only the local demo database and builds fresh data (about a minute).
 5. Scan a table QR with the phone, order, and watch it appear on the laptop's **Live orders** board.
    Mark it **Ready**, and the phone's token screen turns green, rings and vibrates (after the customer taps "Turn on alerts").
 
+**Quick "scan to try" page:** run `npm run demo:qr`, then open `demo-qr/index.html`. It shows big QR codes for the customer menu
+and the café dashboard, using the laptop's current Wi-Fi address (PNGs to print or share are in the same folder).
+Re-run it after joining a different Wi-Fi. Once the site is online, run `npm run demo:qr -- https://your-address` instead.
+
 Notes for the demo:
 - Online payment is a **test page** ("Test mode · no real money"). No real money moves.
 - Notifications while the page is *closed* (web push) need a real `https://` address, so on a laptop demo the
