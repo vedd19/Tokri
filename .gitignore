@@ -48,3 +48,4 @@ next-env.d.ts
 
 # demo QR page (contains this laptop's Wi-Fi address)
 /demo-qr/
+

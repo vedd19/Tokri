@@ -1,10 +1,11 @@
 /**
  * Image uploads (menu photos, logos).
- * Today: saved on this computer in ./data/uploads and served from /uploads/...
- * Production: replace saveImage() with S3 / Cloudflare R2 / Supabase Storage. The
- * rest of the app only stores the returned URL, so nothing else changes.
+ * - Online (Vercel Blob connected: BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN): stored in Vercel Blob, served from its https URL.
+ * - Local: saved on this computer in ./data/uploads and served from /uploads/...
+ * The rest of the app only stores the returned URL, so the storage can change without touching anything else.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { put } from "@vercel/blob";
 import path from "node:path";
 import { shortCode } from "@/lib/ids";
 
@@ -25,9 +26,14 @@ export async function saveImage(storeId: string, file: File): Promise<string> {
   const buf = Buffer.from(await file.arrayBuffer());
   const kind = sniff(buf); // check the real bytes, not the file name
   if (!kind) throw new Error("Please upload a JPG, PNG or WebP image.");
+  const name = `${Date.now().toString(36)}-${shortCode(10)}.${kind.ext}`;
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
+    const blob = await put(`menu/${storeId}/${name}`, buf, { access: "public", contentType: kind.type });
+    return blob.url;
+  }
+  if (process.env.VERCEL) throw new Error("Photo storage isn't set up yet. Connect Vercel Blob to this project.");
   const dir = path.join(ROOT, storeId);
   await mkdir(dir, { recursive: true });
-  const name = `${Date.now().toString(36)}-${shortCode(10)}.${kind.ext}`;
   await writeFile(path.join(dir, name), buf);
   return `/uploads/${storeId}/${name}`;
 }

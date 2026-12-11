@@ -1,0 +1,7 @@
+# Never upload local-only files to Vercel
+.env*
+!.env.example
+data/
+demo-qr/
+node_modules/
+.next/

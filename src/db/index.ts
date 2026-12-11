@@ -33,11 +33,15 @@ function create(): Holder {
   if (usingPostgresServer()) {
     const pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      // Serverless (Vercel) runs many small copies: keep each one's pool small.
+      max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
     });
     const db = drizzlePg(pool, { schema });
     // Production migrations run in the deploy step (npm run db:migrate), not on boot.
     return { db, ready: Promise.resolve(), close: () => pool.end() };
+  }
+  if (process.env.VERCEL) {
+    throw new Error("DATABASE_URL is not set. Connect a Postgres database (e.g. Neon) to this Vercel project.");
   }
   const dir = process.env.PGLITE_DIR ?? path.join(process.cwd(), "data", "pglite");
   if (!dir.startsWith("memory://")) mkdirSync(path.dirname(dir), { recursive: true });

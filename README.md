@@ -1,5 +1,7 @@
 # Tokri: QR ordering for cafés
 
+**Live:** https://tokri-zeta.vercel.app (customer demo: https://tokri-zeta.vercel.app/t/demo0002)
+
 Customers scan a QR on the table, order and pay from their phone, and get told when their food is ready.
 The café sees every order on a live board, and the owner sees sales and best sellers.
 You (the platform admin) see every café on one page.
@@ -74,7 +76,15 @@ npm run lint
 npm run typecheck
 ```
 
-## Going live (needs your decision: these cost money or create accounts)
+## The live site (Vercel)
+
+Hosted on Vercel (project `tokri`, servers in Singapore), with a Neon Postgres database and Vercel Blob for photos.
+Each deploy runs `scripts/deploy-db.ts` first: it updates the database and, the first time (`SEED_DEMO=1`), adds the demo cafés.
+The platform admin signs in as `admin@tokri.local` with the `ADMIN_PASSWORD` kept in Vercel's settings (and in your private `.env.local`).
+
+To publish changes: `npx vercel@latest deploy --prod`. Local-only files are kept out by `.vercelignore`.
+
+## Going further (needs your decision: these cost money or create accounts)
 
 1. **Database**: create a hosted Postgres (e.g. Neon or Supabase, both have free tiers), put its address in
    `DATABASE_URL`, then run `npm run db:migrate`.

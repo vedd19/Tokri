@@ -335,7 +335,16 @@ async function addHistory(
   return orderRows.length;
 }
 
-export async function seedDemo(db: DB): Promise<boolean> {
+export type SeedOptions = {
+  /** Platform admin sign-in. On a public site these must come from private settings. */
+  adminEmail?: string;
+  adminPassword?: string;
+  /** Add half-finished orders to the demo café's live board (handy locally; stale on a public site). */
+  liveOrders?: boolean;
+};
+
+export async function seedDemo(db: DB, opts: SeedOptions = {}): Promise<boolean> {
+  const { adminEmail = "admin@tokri.local", adminPassword = "admin12345", liveOrders = true } = opts;
   const existing = await db.execute(sql`select count(*)::int as n from users`);
   if ((existing as unknown as { rows: { n: number }[] }).rows[0].n > 0) return false;
 
@@ -343,7 +352,7 @@ export async function seedDemo(db: DB): Promise<boolean> {
   const [, owner, kitchen, chaiOwner, dosaOwner] = await db
     .insert(users)
     .values([
-      { email: "admin@tokri.local", name: "Platform Admin", passwordHash: await hashPassword("admin12345"), isPlatformAdmin: true },
+      { email: adminEmail.toLowerCase(), name: "Platform Admin", passwordHash: await hashPassword(adminPassword), isPlatformAdmin: true },
       { email: "owner@brewbite.local", name: "Neha Kapoor", passwordHash: demoPw },
       { email: "kitchen@brewbite.local", name: "Ravi (Kitchen)", passwordHash: demoPw },
       { email: "owner@chaiwala.local", name: "Sameer Joshi", passwordHash: demoPw },
@@ -374,7 +383,7 @@ export async function seedDemo(db: DB): Promise<boolean> {
     6,
   );
 
-  await addHistory(db, brew.store.id, brew.items, [28, 48], true);
+  await addHistory(db, brew.store.id, brew.items, [28, 48], liveOrders);
   await addHistory(db, chai.store.id, chai.items, [35, 60], false);
   await addHistory(db, dosa.store.id, dosa.items, [12, 25], false);
   return true;
